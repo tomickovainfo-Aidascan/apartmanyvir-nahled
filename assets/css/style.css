@@ -476,6 +476,14 @@ p{margin:0 0 1em}
   .ostrov-karta{flex:0 0 80%;scroll-snap-align:start}
   .ostrov-karta[data-reveal]{opacity:1;transform:none}
   .ostrov-karty__tecky{display:flex}
+  .cenik tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0}
+  .cenik th[scope="row"]{grid-column:1/-1;padding:6px 16px 2px}
+  .cenik th[scope="row"] small{font-size:.74rem}
+  .cenik td{padding:2px 16px 6px}
+  .cenik td::before{font-size:.68rem;margin-bottom:0}
+  .cenik td b{font-size:1.02rem}
+  .cenik td[data-sloupec="Ostatní měsíce"]{grid-column:1/-1;padding:2px 16px 6px;font-size:.74rem;color:var(--text-svetly)}
+  .cenik td[data-sloupec="Ostatní měsíce"]::before{content:attr(data-sloupec) ": ";display:inline;font-size:inherit;font-weight:600;color:inherit}
 }
 .text-stranka .drobky a{color:var(--tyrkys)}
 
