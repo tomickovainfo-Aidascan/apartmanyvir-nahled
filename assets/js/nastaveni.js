@@ -3,7 +3,7 @@
    ========================================================= */
 window.VIR = {
   kontakt: {
-    jmeno: "Vladimír Novotný",
+    jmeno: "Soňa Veselá",
     telefon: "+420 777 779 189",
     email: "ulicamarina@seznam.cz",
     adresa: "Marina IV 21, 23234 Vir, Chorvatsko"
