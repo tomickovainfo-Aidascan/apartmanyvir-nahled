@@ -1,0 +1,520 @@
+/* =========================================================
+   Apartmány Vir · chování webu
+   ========================================================= */
+(function () {
+  "use strict";
+  var V = window.VIR || {};
+  var malePohyby = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (s, k) { return (k || document).querySelector(s); };
+  var $$ = function (s, k) { return Array.prototype.slice.call((k || document).querySelectorAll(s)); };
+  var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
+  var ease = function (t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+  var usek = function (p, a, b) { return clamp((p - a) / (b - a), 0, 1); };
+
+  /* ---------- Data a pomocné funkce pro termíny ---------- */
+  function d(s) { var x = s.split("-"); return new Date(+x[0], +x[1] - 1, +x[2]); }
+  function iso(dt) { return dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2); }
+  function plusDny(dt, n) { var x = new Date(dt); x.setDate(x.getDate() + n); return x; }
+  function kratce(dt) { return dt.getDate() + ". " + (dt.getMonth() + 1) + "."; }
+  function dlouze(dt) { return dt.getDate() + ". " + (dt.getMonth() + 1) + ". " + dt.getFullYear(); }
+  function kc(n) { return n.toLocaleString("cs-CZ").replace(/\s/g, " ") + " Kč"; }
+  function soboty(od, doo) {
+    var x = d(od), konec = d(doo), out = [];
+    while (x.getDay() !== 6) x = plusDny(x, 1);
+    while (x <= konec) { out.push(new Date(x)); x = plusDny(x, 7); }
+    return out;
+  }
+  // rozsah kalendáře: od 1. dne aktuálního měsíce do konce příštího roku (nebo podle nastavení)
+  var ROZSAH = (function () {
+    var t = new Date();
+    var od = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-01";
+    var doo = (V.rozsah && V.rozsah.do) || (t.getFullYear() + 1) + "-12-31";
+    return { od: od, do: doo };
+  })();
+  function cenaTydne(apt, sobota) {
+    var m = sobota.getMonth() + 1, c = (V.ceny || {})[apt];
+    if (!c) return null;
+    if (m === 7 || m === 8) return c.cervenecSrpen;
+    if (m === 6 || m === 9) return c.cervenZari;
+    return null; // květen, říjen: na dotaz
+  }
+
+  var rezervace = null;
+  function nactiRezervace() {
+    if (rezervace) return Promise.resolve(rezervace);
+    if (!V.kalendarUrl) {
+      rezervace = V.ukazkoveRezervace || {};
+      document.documentElement.classList.add("je-ukazka");
+      return Promise.resolve(rezervace);
+    }
+    return fetch(V.kalendarUrl).then(function (r) { return r.json(); })
+      .then(function (j) { rezervace = j; return j; })
+      .catch(function () { rezervace = {}; return rezervace; });
+  }
+  function obsazenaNoc(apt, den) { // noc ze dne "den" na další den
+    var r = (rezervace && rezervace[apt]) || [];
+    for (var i = 0; i < r.length; i++) {
+      if (den >= d(r[i][0]) && den < d(r[i][1])) return true;
+    }
+    return false;
+  }
+  function tydenObsazeny(apt, sobota) {
+    for (var i = 0; i < 7; i++) if (obsazenaNoc(apt, plusDny(sobota, i))) return true;
+    return false;
+  }
+
+  /* ---------- Hlavička a menu ---------- */
+  var hlavicka = $(".hlavicka");
+  var hero = $(".hero");
+  var aptHero = $(".apt-hero");
+  var burger = $(".burger"), menu = $(".menu");
+  function stavHlavicky() {
+    if (!hlavicka || hlavicka.classList.contains("je-svetla")) return;
+    var hranice = 60;
+    if (hero) hranice = hero.offsetTop + hero.offsetHeight - 80;
+    else if (aptHero) hranice = aptHero.offsetHeight - 80;
+    var za = window.scrollY > hranice;
+    hlavicka.classList.toggle("je-plna", za || (menu && menu.classList.contains("je-otevrene")));
+    document.body.classList.toggle("po-hero", za);
+  }
+  if (burger && menu) {
+    burger.addEventListener("click", function () {
+      var o = menu.classList.toggle("je-otevrene");
+      burger.setAttribute("aria-expanded", o ? "true" : "false");
+      if (o) hlavicka.classList.add("je-plna"); else stavHlavicky();
+    });
+    $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { menu.classList.remove("je-otevrene"); burger.setAttribute("aria-expanded", "false"); }); });
+  }
+
+  /* ---------- Paralaxa ---------- */
+  var paralaxy = malePohyby ? [] : $$("[data-parallax]");
+  function vykresliParalaxy() {
+    var vh = window.innerHeight;
+    paralaxy.forEach(function (el) {
+      var kont = el.parentElement;
+      if (kont && kont.tagName === "PICTURE") kont = kont.parentElement;
+      var r = kont.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > vh + 100) return;
+      var k = parseFloat(el.getAttribute("data-parallax")) || 0.12;
+      var stred = r.top + r.height / 2 - vh / 2;
+      el.style.transform = "translate3d(0," + (-stred * k).toFixed(1) + "px,0)" + (el.tagName === "IMG" ? " scale(1.12)" : "");
+    });
+  }
+
+  /* ---------- Prezentace: cesta od domu k moři (karusel, nic se nepřipíná) ---------- */
+  var prez = $("[data-prezentace]");
+  var prezSnimky = prez ? $$("img", prez) : [];
+  var prezPopis = prez ? $(".prezentace figcaption", prez) : null;
+  var prezTecky = prez ? $$(".prezentace__tecky button", prez) : [];
+  var prezPas = prez ? $(".prezentace__pas", prez) : null;
+  var prezSipkaPrev = prez ? $(".prezentace__sipka--prev", prez) : null;
+  var prezSipkaNext = prez ? $(".prezentace__sipka--next", prez) : null;
+  var mobilPrez = function () { return window.innerWidth <= 900; };
+
+  if (prez && prezSnimky.length) {
+    var prezN = prezSnimky.length, prezAkt = 0, prezCasovac = null, prezObnovit = null, prezVidet = true;
+
+    var oznacPrezentaci = function (i) {
+      prezAkt = ((i % prezN) + prezN) % prezN;
+      prezSnimky.forEach(function (img, j) { img.classList.toggle("aktivni", j === prezAkt); });
+      if (prezPopis) prezPopis.textContent = prezSnimky[prezAkt].getAttribute("data-popisek");
+      prezTecky.forEach(function (t, j) { t.classList.toggle("aktivni", j === prezAkt); });
+    };
+    function prezJdiNa(i) {
+      if (mobilPrez() && prezPas) prezPas.scrollTo({ left: i * prezPas.clientWidth, behavior: "smooth" });
+      else oznacPrezentaci(i);
+    }
+    function prezSpustit() {
+      clearInterval(prezCasovac);
+      if (malePohyby || !prezVidet) return;
+      prezCasovac = setInterval(function () { prezJdiNa(prezAkt + 1); }, 4000);
+    }
+    function prezZastavit() { clearInterval(prezCasovac); prezCasovac = null; }
+    function prezPoInterakci() {
+      prezZastavit();
+      clearTimeout(prezObnovit);
+      prezObnovit = setTimeout(prezSpustit, 8000);
+    }
+
+    oznacPrezentaci(0);
+    prezSpustit();
+
+    if (prezSipkaPrev) prezSipkaPrev.addEventListener("click", function () { prezJdiNa(prezAkt - 1); prezPoInterakci(); });
+    if (prezSipkaNext) prezSipkaNext.addEventListener("click", function () { prezJdiNa(prezAkt + 1); prezPoInterakci(); });
+    prezTecky.forEach(function (t, i) { t.addEventListener("click", function () { prezJdiNa(i); prezPoInterakci(); }); });
+    prez.addEventListener("mouseenter", prezPoInterakci);
+    prez.addEventListener("pointerdown", prezPoInterakci);
+    if (prezPas) {
+      // mobil a tablet: listování prstem
+      prezPas.addEventListener("scroll", function () {
+        if (!mobilPrez()) return;
+        oznacPrezentaci(Math.round(prezPas.scrollLeft / prezPas.clientWidth));
+      }, { passive: true });
+      prezPas.addEventListener("touchstart", prezPoInterakci, { passive: true });
+    }
+    if ("IntersectionObserver" in window) {
+      var ioPrez = new IntersectionObserver(function (zaznamy) {
+        prezVidet = zaznamy[0].isIntersecting;
+        if (prezVidet) prezSpustit(); else prezZastavit();
+      }, { threshold: 0.3 });
+      ioPrez.observe(prez);
+    }
+  }
+
+  /* ---------- Ostrov Vir: tečky u posouvání prstem na mobilu ---------- */
+  var ostrovKarty = $("[data-ostrov-karty]");
+  var ostrovTecky = ostrovKarty ? $$("button", $("[data-ostrov-tecky]") || document) : [];
+  if (ostrovKarty && ostrovTecky.length) {
+    ostrovKarty.addEventListener("scroll", function () {
+      if (window.innerWidth > 640) return;
+      var karty = $$(".ostrov-karta", ostrovKarty);
+      if (!karty.length) return;
+      var sirka = karty[0].getBoundingClientRect().width + 16; // + gap
+      var i = clamp(Math.round(ostrovKarty.scrollLeft / sirka), 0, karty.length - 1);
+      ostrovTecky.forEach(function (t, j) { t.classList.toggle("aktivni", j === i); });
+    }, { passive: true });
+  }
+
+  /* ---------- Hlavní smyčka ---------- */
+  var bezi = false;
+  function snimek() {
+    bezi = false;
+    vykresliParalaxy();
+  }
+  function pozadej() { if (!bezi) { bezi = true; requestAnimationFrame(snimek); } }
+  function priScrollu() { stavHlavicky(); pozadej(); }
+  window.addEventListener("scroll", priScrollu, { passive: true });
+  window.addEventListener("resize", priScrollu);
+  stavHlavicky(); pozadej();
+
+  /* ---------- Čísla v pásu vzdáleností: dopočítají se od 0 ---------- */
+  function countUp(el, cil) {
+    if (malePohyby) { el.textContent = cil; return; }
+    var zacatek = null, trvani = 900;
+    function krok(t) {
+      if (!zacatek) zacatek = t;
+      var p = clamp((t - zacatek) / trvani, 0, 1);
+      el.textContent = Math.round(ease(p) * cil);
+      if (p < 1) requestAnimationFrame(krok);
+    }
+    requestAnimationFrame(krok);
+  }
+
+  /* ---------- Objevování a mizení obsahu ---------- */
+  var reveal = $$("[data-reveal]");
+  if ("IntersectionObserver" in window && !malePohyby) {
+    var io = new IntersectionObserver(function (zaznamy) {
+      zaznamy.forEach(function (z) {
+        z.target.classList.toggle("is-in", z.isIntersecting);
+        if (z.isIntersecting) {
+          var cislo = $(".cislo__num", z.target);
+          if (cislo && !cislo.dataset.started) { cislo.dataset.started = "1"; countUp(cislo, +cislo.getAttribute("data-cil")); }
+        }
+      });
+    }, { rootMargin: "-8% 0px -8% 0px", threshold: 0.12 });
+    reveal.forEach(function (el) { io.observe(el); });
+  } else {
+    reveal.forEach(function (el) { el.classList.add("is-in"); });
+    $$(".cislo__num").forEach(function (el) { el.textContent = el.getAttribute("data-cil"); });
+  }
+
+  /* ---------- Otázky a odpovědi: plynulé rozbalování ---------- */
+  $$(".faq details").forEach(function (det) {
+    var sum = $("summary", det), panel = $("p", det);
+    if (!sum || !panel || malePohyby) return;
+    sum.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      if (!det.hasAttribute("open")) {
+        det.setAttribute("open", "");
+        panel.style.maxHeight = "0px";
+        requestAnimationFrame(function () { panel.style.maxHeight = panel.scrollHeight + "px"; });
+      } else {
+        panel.style.maxHeight = panel.scrollHeight + "px";
+        requestAnimationFrame(function () { panel.style.maxHeight = "0px"; });
+        panel.addEventListener("transitionend", function te() {
+          det.removeAttribute("open"); panel.style.maxHeight = "";
+          panel.removeEventListener("transitionend", te);
+        });
+      }
+    });
+  });
+
+  /* ---------- Plovoucí tlačítko schovat u formuláře ---------- */
+  var cileSchovat = $$("#poptavka, .paticka");
+  if (cileSchovat.length && "IntersectionObserver" in window) {
+    var viditelne = new Set();
+    var io3 = new IntersectionObserver(function (zaznamy) {
+      zaznamy.forEach(function (z) { if (z.isIntersecting) viditelne.add(z.target); else viditelne.delete(z.target); });
+      document.body.classList.toggle("u-formulare", viditelne.size > 0);
+    });
+    cileSchovat.forEach(function (c) { io3.observe(c); });
+  }
+
+  /* ---------- Týdny na kartách apartmánů ---------- */
+  var radky = $$("[data-tydny]");
+  if (radky.length) {
+    nactiRezervace().then(function () {
+      radky.forEach(function (radek) {
+        var apt = radek.getAttribute("data-tydny");
+        var rok = String(V.letniSezona || new Date().getFullYear() + 1);
+        var dnesIso = iso(new Date());
+        var start = dnesIso > rok + "-06-01" ? dnesIso : rok + "-06-01";
+        var tydny = soboty(start, rok + "-09-24");
+        radek.innerHTML = "";
+        tydny.forEach(function (s) {
+          var obs = tydenObsazeny(apt, s);
+          var b = document.createElement(obs ? "span" : "a");
+          b.className = "tyden " + (obs ? "tyden--obsazeno" : "tyden--volno");
+          b.textContent = kratce(s);
+          var cena = cenaTydne(apt, s);
+          b.title = dlouze(s) + " až " + dlouze(plusDny(s, 7)) + (obs ? " · obsazeno" : " · volno" + (cena ? " · " + kc(cena) : ""));
+          if (!obs) b.href = "./?apt=" + apt + "&od=" + iso(s) + "#poptavka";
+          radek.appendChild(b);
+        });
+      });
+    });
+  }
+
+  /* ---------- Poptávkový formulář ---------- */
+  var form = $("#poptavka-form");
+  if (form) {
+    var selPrijezd = $("#f-prijezd", form), selApt = $("#f-apt", form), selTydny = $("#f-tydny", form);
+    var zitra = iso(plusDny(new Date(), 1));
+    soboty(zitra > ROZSAH.od ? zitra : ROZSAH.od, ROZSAH.do).forEach(function (s) {
+      var o = document.createElement("option");
+      o.value = iso(s);
+      o.textContent = "sobota " + dlouze(s);
+      selPrijezd.appendChild(o);
+    });
+    var odjezdInfo = $("#f-odjezd-info", form);
+    // obsazené soboty u vybraného apartmánu nejde vybrat
+    function oznacObsazene() {
+      var apt = selApt.value;
+      Array.prototype.forEach.call(selPrijezd.options, function (o) {
+        if (!o.value) return;
+        var obs = apt && rezervace ? tydenObsazeny(apt, d(o.value)) : false;
+        o.disabled = obs;
+        o.textContent = "sobota " + dlouze(d(o.value)) + (obs ? " (obsazeno)" : "");
+      });
+      if (selPrijezd.selectedOptions[0] && selPrijezd.selectedOptions[0].disabled) selPrijezd.value = "";
+    }
+    function terminObsazeny() {
+      var apt = selApt.value;
+      if (!apt || !selPrijezd.value || !rezervace) return false;
+      var t = +selTydny.value || 1, s = d(selPrijezd.value);
+      for (var i = 0; i < t; i++) if (tydenObsazeny(apt, plusDny(s, 7 * i))) return true;
+      return false;
+    }
+    function prepocti() {
+      odjezdInfo.style.color = "";
+      if (!selPrijezd.value) { odjezdInfo.textContent = "Odjezd vždy v sobotu."; return; }
+      if (terminObsazeny()) {
+        odjezdInfo.textContent = "V tomto termínu je apartmán už obsazený. Vyberte prosím jiný termín, jiný apartmán nebo kratší pobyt.";
+        odjezdInfo.style.color = "var(--cervena)";
+        return;
+      }
+      var t = +selTydny.value || 1, s = d(selPrijezd.value), konec = plusDny(s, 7 * t);
+      var apt = selApt.value, suma = 0, naDotaz = false;
+      for (var i = 0; i < t; i++) { var c = cenaTydne(apt, plusDny(s, 7 * i)); if (c) suma += c; else naDotaz = true; }
+      var txt = "Odjezd v sobotu " + dlouze(konec) + ".";
+      if (apt && suma && !naDotaz) txt += " Orientační cena: " + kc(suma) + ".";
+      else if (apt && naDotaz) txt += " Cena v tomto termínu na dotaz.";
+      odjezdInfo.textContent = txt;
+    }
+    [selPrijezd, selTydny].forEach(function (el) { el.addEventListener("change", prepocti); });
+    selApt.addEventListener("change", function () { oznacObsazene(); prepocti(); });
+    nactiRezervace().then(function () { oznacObsazene(); prepocti(); });
+    // předvyplnění z odkazu (?apt=1&od=2027-06-05)
+    var q = new URLSearchParams(window.location.search);
+    if (q.get("apt")) selApt.value = q.get("apt");
+    if (q.get("od")) selPrijezd.value = q.get("od");
+    prepocti();
+
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var hl = $(".formular__hlaska", form);
+      hl.className = "formular__hlaska";
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      if (terminObsazeny()) {
+        hl.classList.add("chyba");
+        hl.textContent = "Vybraný termín je u tohoto apartmánu obsazený. Vyberte prosím jiný termín nebo apartmán.";
+        return;
+      }
+      var data = {};
+      new FormData(form).forEach(function (v, k) { data[k] = v; });
+      if (data.web) return; // pole proti robotům
+      data.odjezd = iso(plusDny(d(data.prijezd), 7 * (+data.tydny || 1)));
+      var aptNazev = data.apartman ? V.apartmany[data.apartman].nazev : "Je mi to jedno, poraďte";
+      if (V.poptavkaUrl) {
+        fetch(V.poptavkaUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
+          .then(function () {
+            hl.classList.add("ok");
+            hl.textContent = "Děkujeme, poptávka odešla. Ozveme se vám e-mailem nebo telefonem. Termín platí až po našem potvrzení.";
+            form.reset(); prepocti();
+          })
+          .catch(function () {
+            hl.classList.add("chyba");
+            hl.textContent = "Poptávku se nepodařilo odeslat. Napište nám prosím na " + V.kontakt.email + ".";
+          });
+      } else {
+        var radky = [
+          "Nezávazná poptávka z webu apartmanyvir.cz", "",
+          "Apartmán: " + aptNazev,
+          "Příjezd: " + dlouze(d(data.prijezd)) + " (sobota)",
+          "Odjezd: " + dlouze(d(data.odjezd)) + " (sobota)",
+          "Dospělí: " + data.dospeli + ", děti: " + (data.deti || 0) + (data.vek_deti ? " (věk: " + data.vek_deti + ")" : ""),
+          "Domácí mazlíček: " + (data.mazlicek ? "ano" : "ne"),
+          "Odvoz z letiště: " + (data.odvoz ? "ano" : "ne"),
+          "Předpokládaný čas příjezdu: " + (data.cas_prijezdu || "-"), "",
+          "Jméno: " + data.jmeno, "E-mail: " + data.email, "Telefon: " + (data.telefon || "-"), "",
+          data.zprava || ""
+        ];
+        window.location.href = "mailto:" + V.kontakt.email + "?subject=" + encodeURIComponent("Poptávka " + aptNazev + " od " + dlouze(d(data.prijezd))) + "&body=" + encodeURIComponent(radky.join("\n"));
+        hl.classList.add("ok");
+        hl.textContent = "Otevřeli jsme vám předvyplněný e-mail. Stačí ho odeslat.";
+      }
+    });
+  }
+
+  /* ---------- Cookies a mapa ---------- */
+  var KLIC = "vir-souhlas";
+  function ulozeno() { try { return localStorage.getItem(KLIC); } catch (e) { return null; } }
+  function uloz(v) { try { localStorage.setItem(KLIC, v); } catch (e) {} }
+  var lista = $(".cookies");
+  function nactiMapu() {
+    var r = $(".mapa__ramec");
+    if (!r || $("iframe", r)) return;
+    var f = document.createElement("iframe");
+    f.title = "Mapa: Marina IV 21, Vir";
+    f.loading = "lazy";
+    f.src = "https://www.openstreetmap.org/export/embed.html?bbox=15.0765%2C44.3050%2C15.0945%2C44.3135&layer=mapnik&marker=44.30928%2C15.085458";
+    r.appendChild(f);
+    var n = $(".mapa__nacist", r); if (n) n.remove();
+  }
+  function spustAnalytiku() {
+    var id = V.ga4Id;
+    if (!id || window.__gaNacteno) return;
+    window["ga-disable-" + id] = false;
+    window.__gaNacteno = true;
+    var sc = document.createElement("script");
+    sc.async = true;
+    sc.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+    document.head.appendChild(sc);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  }
+  function vypniAnalytiku() {
+    if (!V.ga4Id) return;
+    window["ga-disable-" + V.ga4Id] = true;
+    var domena = location.hostname.replace(/^www\./, "");
+    document.cookie.split(";").forEach(function (c) {
+      var n = c.split("=")[0].trim();
+      if (n.indexOf("_ga") === 0) {
+        ["", "; domain=" + domena, "; domain=." + domena].forEach(function (d) {
+          document.cookie = n + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/" + d;
+        });
+      }
+    });
+  }
+  if (lista && !ulozeno()) lista.classList.add("je-videt");
+  if (ulozeno() === "ano") { nactiMapu(); spustAnalytiku(); }
+  $$("[data-souhlas]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = b.getAttribute("data-souhlas");
+      uloz(v); if (lista) lista.classList.remove("je-videt");
+      if (v === "ano") { nactiMapu(); spustAnalytiku(); } else vypniAnalytiku();
+    });
+  });
+  $$("[data-nacist-mapu]").forEach(function (b) { b.addEventListener("click", nactiMapu); });
+  $$("[data-cookies-nastaveni]").forEach(function (b) { b.addEventListener("click", function () { if (lista) lista.classList.add("je-videt"); }); });
+
+  /* ---------- Galerie (lightbox) ---------- */
+  var odkazy = $$(".galerie a");
+  if (odkazy.length) {
+    var lb = document.createElement("div");
+    lb.className = "lightbox"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true");
+    lb.innerHTML = '<img alt=""><p></p><button class="lb-zavrit" aria-label="Zavřít">×</button><button class="lb-pred" aria-label="Předchozí">‹</button><button class="lb-dal" aria-label="Další">›</button>';
+    document.body.appendChild(lb);
+    var idx = 0, img = $("img", lb), pop = $("p", lb);
+    function ukaz(i) {
+      idx = (i + odkazy.length) % odkazy.length;
+      var a = odkazy[idx], m = $("img", a);
+      img.src = a.href; img.alt = m.alt; pop.textContent = m.alt;
+      lb.classList.add("je-videt");
+    }
+    odkazy.forEach(function (a, i) { a.addEventListener("click", function (ev) { ev.preventDefault(); ukaz(i); }); });
+    $(".lb-zavrit", lb).addEventListener("click", function () { lb.classList.remove("je-videt"); });
+    $(".lb-pred", lb).addEventListener("click", function () { ukaz(idx - 1); });
+    $(".lb-dal", lb).addEventListener("click", function () { ukaz(idx + 1); });
+    lb.addEventListener("click", function (ev) { if (ev.target === lb) lb.classList.remove("je-videt"); });
+    document.addEventListener("keydown", function (ev) {
+      if (!lb.classList.contains("je-videt")) return;
+      if (ev.key === "Escape") lb.classList.remove("je-videt");
+      if (ev.key === "ArrowLeft") ukaz(idx - 1);
+      if (ev.key === "ArrowRight") ukaz(idx + 1);
+    });
+  }
+
+  /* ---------- Kalendář apartmánu (půlené soboty) ---------- */
+  var kal = $("[data-kalendar]");
+  if (kal) {
+    var apt = kal.getAttribute("data-kalendar");
+    var mesice = [];
+    var x = d(ROZSAH.od); x.setDate(1);
+    while (x <= d(ROZSAH.do)) { mesice.push(new Date(x)); x.setMonth(x.getMonth() + 1); }
+    var posun = 0, naraz = window.innerWidth < 900 ? 1 : 2;
+    var obal = $(".kalendare", kal), pred = $("[data-kal-pred]", kal), dal = $("[data-kal-dal]", kal), titul = $("[data-kal-titul]", kal);
+    // kalendář začíná aktuálním měsícem
+    var DNY = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
+    var dnes = new Date(); dnes.setHours(0, 0, 0, 0);
+    var sezOd = d(ROZSAH.od), sezDo = d(ROZSAH.do);
+    function mesic(m) {
+      var el = document.createElement("div"); el.className = "mesic";
+      var nazev = m.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+      el.innerHTML = "<h3>" + nazev + "</h3>";
+      var g = document.createElement("div"); g.className = "mesic__mriz";
+      DNY.forEach(function (n) { g.insertAdjacentHTML("beforeend", '<div class="dn">' + n + "</div>"); });
+      var prvni = (m.getDay() + 6) % 7;
+      for (var i = 0; i < prvni; i++) g.insertAdjacentHTML("beforeend", '<div class="den den--prazdny"></div>');
+      var dni = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+      for (var den = 1; den <= dni; den++) {
+        var dt = new Date(m.getFullYear(), m.getMonth(), den);
+        var tato = obsazenaNoc(apt, dt), predchozi = obsazenaNoc(apt, plusDny(dt, -1));
+        var t = "volno", popis = "volno";
+        if (dt < sezOd || dt > sezDo) { t = "mimo"; popis = "mimo sezónu"; }
+        else if (tato && predchozi) {
+          // výměna hostů ve stejný den = odjezd + příjezd
+          var r = rezervace[apt] || [], vymena = r.some(function (x) { return x[0] === iso(dt); });
+          t = vymena ? "vymena" : "obsazeno"; popis = vymena ? "výměna hostů, obsazeno" : "obsazeno";
+        }
+        else if (tato) { t = "prijezd"; popis = "dopoledne volno, od odpoledne obsazeno (příjezd)"; }
+        else if (predchozi) { t = "odjezd"; popis = "do dopoledne obsazeno (odjezd), pak volno"; }
+        var cl = "den den--" + t + (dt < dnes ? " den--minulost" : "");
+        g.insertAdjacentHTML("beforeend", '<div class="' + cl + '" title="' + dlouze(dt) + ": " + popis + '"><span>' + den + "</span></div>");
+      }
+      el.appendChild(g);
+      return el;
+    }
+    function vykresli() {
+      obal.innerHTML = "";
+      for (var i = 0; i < naraz && posun + i < mesice.length; i++) obal.appendChild(mesic(mesice[posun + i]));
+      pred.disabled = posun <= 0;
+      dal.disabled = posun + naraz >= mesice.length;
+      if (titul) titul.textContent = "Sezóna " + mesice[0].getFullYear();
+    }
+    pred.addEventListener("click", function () { posun = Math.max(0, posun - 1); vykresli(); });
+    dal.addEventListener("click", function () { posun = Math.min(mesice.length - naraz, posun + 1); vykresli(); });
+    nactiRezervace().then(vykresli);
+  }
+
+  /* ---------- Kontaktní údaje z nastavení ---------- */
+  $$("[data-tel]").forEach(function (a) { a.textContent = V.kontakt.telefon; a.href = "tel:" + V.kontakt.telefon.replace(/\s/g, ""); });
+  $$("[data-mail]").forEach(function (a) { a.textContent = V.kontakt.email; a.href = "mailto:" + V.kontakt.email; });
+
+  /* ---------- Ukázkový štítek ---------- */
+  nactiRezervace().then(function () {
+    if (!V.kalendarUrl) $$("[data-ukazka]").forEach(function (el) { el.hidden = false; });
+  });
+})();
