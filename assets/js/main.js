@@ -200,19 +200,35 @@
     requestAnimationFrame(krok);
   }
 
-  /* ---------- Objevování a mizení obsahu ---------- */
+  /* ---------- Objevování obsahu: jednou se ukáže a zůstane ---------- */
   var reveal = $$("[data-reveal]");
+  function ukazOkamzite(el) {
+    el.classList.add("bez-animace", "is-in");
+    var cislo = $(".cislo__num", el);
+    if (cislo && !cislo.dataset.started) { cislo.dataset.started = "1"; cislo.textContent = cislo.getAttribute("data-cil"); }
+  }
   if ("IntersectionObserver" in window && !malePohyby) {
+    // prvky už viditelné při načtení (na obrazovce nebo nad ní) se ukážou hned, bez animace
+    var zbyva = [];
+    reveal.forEach(function (el) {
+      if (el.getBoundingClientRect().top <= window.innerHeight) ukazOkamzite(el);
+      else zbyva.push(el);
+    });
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        $$(".bez-animace").forEach(function (el) { el.classList.remove("bez-animace"); });
+      });
+    });
     var io = new IntersectionObserver(function (zaznamy) {
       zaznamy.forEach(function (z) {
-        z.target.classList.toggle("is-in", z.isIntersecting);
-        if (z.isIntersecting) {
-          var cislo = $(".cislo__num", z.target);
-          if (cislo && !cislo.dataset.started) { cislo.dataset.started = "1"; countUp(cislo, +cislo.getAttribute("data-cil")); }
-        }
+        if (!z.isIntersecting) return;
+        z.target.classList.add("is-in"); // zůstává viditelné napořád, netoggluje se zpět
+        var cislo = $(".cislo__num", z.target);
+        if (cislo && !cislo.dataset.started) { cislo.dataset.started = "1"; countUp(cislo, +cislo.getAttribute("data-cil")); }
+        io.unobserve(z.target);
       });
     }, { rootMargin: "-8% 0px -8% 0px", threshold: 0.12 });
-    reveal.forEach(function (el) { io.observe(el); });
+    zbyva.forEach(function (el) { io.observe(el); });
   } else {
     reveal.forEach(function (el) { el.classList.add("is-in"); });
     $$(".cislo__num").forEach(function (el) { el.textContent = el.getAttribute("data-cil"); });
@@ -236,6 +252,24 @@
           panel.removeEventListener("transitionend", te);
         });
       }
+    });
+  });
+
+  /* ---------- Otázky: zobrazit všechny (mobil, tablet) ---------- */
+  var faqExtra = $(".faq__extra"), faqTlacitko = $("[data-faq-vice]"), faqViceWrap = $("[data-faq-vice-wrap]");
+  if (faqExtra && faqTlacitko) {
+    faqTlacitko.addEventListener("click", function () {
+      faqExtra.style.maxHeight = faqExtra.scrollHeight + "px";
+      faqTlacitko.setAttribute("aria-expanded", "true");
+      if (faqViceWrap) faqViceWrap.style.display = "none";
+    });
+  }
+
+  /* ---------- Tlačítko „Poptat odvoz“ u letiště: zaškrtne odvoz v poptávce ---------- */
+  $$("[data-odvoz-tlacitko]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var cb = $("#f-odvoz");
+      if (cb) cb.checked = true;
     });
   });
 

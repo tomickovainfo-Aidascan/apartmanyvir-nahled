@@ -4,7 +4,7 @@
 window.VIR = {
   kontakt: {
     jmeno: "Vladimír Novotný",
-    telefon: "+420 777 669 200",          // K POTVRZENÍ se Soňou
+    telefon: "+420 777 779 189",
     email: "ulicamarina@seznam.cz",
     adresa: "Marina IV 21, 23234 Vir, Chorvatsko"
   },
