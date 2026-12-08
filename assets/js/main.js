@@ -188,7 +188,7 @@
     function prezSpustit() {
       clearInterval(prezCasovac);
       if (malePohyby || !prezVidet) return;
-      prezCasovac = setInterval(function () { prezJdiNa(prezAkt + 1); }, 4000);
+      prezCasovac = setInterval(function () { prezJdiNa(prezAkt + 1); }, 1500);
     }
     function prezZastavit() { clearInterval(prezCasovac); prezCasovac = null; }
     function prezPoInterakci() {
@@ -566,6 +566,7 @@
 
   /* ---------- Galerie (lightbox) ---------- */
   var odkazy = $$(".galerie a");
+  var WEBP = (function () { try { return document.createElement("canvas").toDataURL("image/webp").indexOf("data:image/webp") === 0; } catch (e) { return false; } })();
   if (odkazy.length) {
     var lb = document.createElement("div");
     lb.className = "lightbox"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true");
@@ -575,7 +576,8 @@
     function ukaz(i) {
       idx = (i + odkazy.length) % odkazy.length;
       var a = odkazy[idx], m = $("img", a);
-      img.src = a.href; img.alt = m.alt; pop.textContent = m.alt;
+      // velká fotka v úspornějším WebP (soubor .webp vedle .jpg generuje build.py), starší prohlížeče dostanou JPG
+      img.src = WEBP ? a.href.replace(/\.jpe?g$/i, ".webp") : a.href; img.alt = m.alt; pop.textContent = m.alt;
       lb.classList.add("je-videt");
     }
     odkazy.forEach(function (a, i) { a.addEventListener("click", function (ev) { ev.preventDefault(); ukaz(i); }); });
