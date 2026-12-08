@@ -248,6 +248,11 @@ p{margin:0 0 1em}
 .recenze blockquote::before{content:"“";display:block;font-size:5rem;line-height:.6;color:var(--slunce);margin-bottom:10px}
 .recenze figcaption{margin-top:22px;color:var(--text-svetly);font-size:.92rem}
 .recenze figcaption b{color:var(--navy)}
+.recenze--dalsi{margin-top:56px}
+.recenze--dalsi blockquote{font-size:clamp(1rem,1.7vw,1.2rem)}
+.recenze--dalsi blockquote::before{font-size:4rem}
+.recenze__pozn{max-width:860px;margin:36px auto 0;text-align:center;font-size:.85rem;color:var(--text-svetly)}
+.recenze__pozn a{color:inherit}
 
 /* ---------- Otázky (FAQ) ---------- */
 .faq{max-width:860px;margin:0 auto}
