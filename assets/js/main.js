@@ -544,7 +544,15 @@
       }
     });
   }
-  if (lista && !ulozeno()) lista.classList.add("je-videt");
+  function odlozeno() { try { return sessionStorage.getItem("vir-souhlas-pozdeji"); } catch (e) { return null; } }
+  if (lista && !ulozeno() && !odlozeno()) lista.classList.add("je-videt");
+  // křížek: lištu zavře bez volby (nic se nenačte), znovu se ukáže při další návštěvě
+  $$("[data-cookies-zavrit]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      try { sessionStorage.setItem("vir-souhlas-pozdeji", "1"); } catch (e) {}
+      if (lista) lista.classList.remove("je-videt");
+    });
+  });
   if (ulozeno() === "ano") { nactiMapu(); spustAnalytiku(); }
   $$("[data-souhlas]").forEach(function (b) {
     b.addEventListener("click", function () {
