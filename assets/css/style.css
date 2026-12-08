@@ -188,6 +188,7 @@ p{margin:0 0 1em}
 .tyden--volno{background:var(--volno)}
 .tyden--obsazeno{background:var(--obsazeno);cursor:not-allowed;opacity:.88}
 .tyden--dotaz{background:#9aa9b5;cursor:pointer}
+.tyden--nezname{background:#9aa9b5;cursor:pointer}
 .legenda{display:flex;gap:14px;font-size:.76rem;color:var(--text-svetly);margin-top:8px;flex-wrap:wrap}
 .legenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .legenda .l-volno{background:var(--volno)}
@@ -289,6 +290,7 @@ p{margin:0 0 1em}
 .formular__hlaska{display:none;margin-top:16px;padding:14px 16px;border-radius:10px;font-size:.92rem}
 .formular__hlaska.ok{display:block;background:#e8f6ec;color:#1f6b36}
 .formular__hlaska.chyba{display:block;background:#fdecea;color:#9b2c22}
+.formular__zaloha{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .kontakt-seznam{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
 .kontakt-seznam li{display:flex;gap:14px;align-items:center}
 .kontakt-seznam .ikona{width:42px;height:42px;padding:10px;border-radius:50%;background:var(--azur-svetla);color:var(--tyrkys)}
@@ -387,6 +389,8 @@ p{margin:0 0 1em}
 .den--minulost{opacity:.35}
 .den span{text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .den--mimo span{text-shadow:none}
+.den--nezname{background:#e9eef2;color:#5b6d7c}
+.den--nezname span{text-shadow:none}
 .dalsi-apt{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 
 /* Text stránky (ochrana údajů) */

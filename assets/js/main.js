@@ -39,17 +39,78 @@
     return null; // květen, říjen: na dotaz
   }
 
-  var rezervace = null;
+  var rezervace = null, rezervaceChyba = false, jeUkazka = false, nacitani = null;
+  // zkušební přepínač pro kontrolu pojistek: ?test=zaloha | ?test=chyba | ?test=poptavka
+  var TEST = (new URLSearchParams(window.location.search)).get("test") || "";
+  // fetch s časovým limitem, ať host nečeká donekonečna
+  function casLimit(url, moznosti, ms) {
+    var ac = window.AbortController ? new AbortController() : null, stopka;
+    moznosti = moznosti || {};
+    if (ac) { moznosti.signal = ac.signal; stopka = setTimeout(function () { ac.abort(); }, ms || 10000); }
+    return fetch(url, moznosti).then(function (r) { clearTimeout(stopka); return r; }, function (e) { clearTimeout(stopka); throw e; });
+  }
+  // den podle chorvatského času ("2027-01-16T14:00:00+01:00" -> "2027-01-16")
+  function denVPasmu(s) {
+    try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zagreb", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(s)); }
+    catch (e) { return String(s).slice(0, 10); }
+  }
+  // obsazenost přímo z veřejných Google Kalendářů (jen začátky a konce, bez názvů)
+  function zGooglu() {
+    var g = V.googleKalendar;
+    if (!g || !g.klic || !g.kalendare) return Promise.reject(new Error("bez Google kalendáře"));
+    var od = plusDny(new Date(), -31).toISOString(), doo = plusDny(new Date(), 550).toISOString();
+    var apts = Object.keys(g.kalendare);
+    function stranky(id, token) {
+      var url = "https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(id) + "/events?key=" + encodeURIComponent(g.klic)
+        + "&singleEvents=true&maxResults=2500&timeMin=" + encodeURIComponent(od) + "&timeMax=" + encodeURIComponent(doo)
+        + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+      return casLimit(url, {}, 10000).then(function (r) { if (!r.ok) throw new Error("Google " + r.status); return r.json(); })
+        .then(function (j) {
+          var polozky = j.items || [];
+          return j.nextPageToken ? stranky(id, j.nextPageToken).then(function (dalsi) { return polozky.concat(dalsi); }) : polozky;
+        });
+    }
+    return Promise.all(apts.map(function (apt) { return stranky(g.kalendare[apt], ""); })).then(function (vysledky) {
+      var out = {};
+      apts.forEach(function (apt, i) {
+        out[apt] = vysledky[i]
+          .filter(function (u) { return u.status !== "cancelled" && u.transparency !== "transparent" && u.start && u.end; })
+          .map(function (u) {
+            // celodenní událost: Google ukládá konec jako den PO posledním dni, Soňa zadává „do dne odjezdu“
+            if (u.start.date) return [u.start.date, iso(plusDny(d(u.end.date), -1))];
+            return [denVPasmu(u.start.dateTime), denVPasmu(u.end.dateTime)];
+          })
+          .filter(function (r) { return r[1] > r[0]; });
+      });
+      return out;
+    });
+  }
+  // záloha: stávající Apps Script
+  function zeSkriptu() {
+    if (!V.kalendarUrl) return Promise.reject(new Error("bez zálohy"));
+    return casLimit(V.kalendarUrl, {}, 15000).then(function (r) { if (!r.ok) throw new Error("skript " + r.status); return r.json(); })
+      .then(function (j) { if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error("skript: divná odpověď"); return j; });
+  }
   function nactiRezervace() {
-    if (rezervace) return Promise.resolve(rezervace);
-    if (!V.kalendarUrl) {
+    if (nacitani) return nacitani;
+    if (!(V.googleKalendar && V.googleKalendar.klic) && !V.kalendarUrl) {
+      jeUkazka = true;
       rezervace = V.ukazkoveRezervace || {};
       document.documentElement.classList.add("je-ukazka");
-      return Promise.resolve(rezervace);
+      nacitani = Promise.resolve(rezervace);
+      return nacitani;
     }
-    return fetch(V.kalendarUrl).then(function (r) { return r.json(); })
+    var prvni = (TEST === "zaloha" || TEST === "chyba") ? Promise.reject(new Error("test: bez Googlu")) : zGooglu();
+    nacitani = prvni
+      .catch(function (e) { if (window.console) console.warn("Obsazenost z Googlu se nenačetla, zkouším zálohu.", e); return TEST === "chyba" ? Promise.reject(new Error("test: bez zálohy")) : zeSkriptu(); })
       .then(function (j) { rezervace = j; return j; })
-      .catch(function () { rezervace = {}; return rezervace; });
+      .catch(function (e) {
+        if (window.console) console.warn("Obsazenost se nepodařilo načíst.", e);
+        rezervace = null; rezervaceChyba = true;
+        document.documentElement.classList.add("obsazenost-chyba");
+        return null;
+      });
+    return nacitani;
   }
   function obsazenaNoc(apt, den) { // noc ze dne "den" na další den
     var r = (rezervace && rezervace[apt]) || [];
@@ -296,17 +357,31 @@
         var tydny = soboty(start, rok + "-09-24");
         radek.innerHTML = "";
         tydny.forEach(function (s) {
-          var obs = tydenObsazeny(apt, s);
+          var obs = !rezervaceChyba && tydenObsazeny(apt, s);
           var b = document.createElement(obs ? "span" : "a");
-          b.className = "tyden " + (obs ? "tyden--obsazeno" : "tyden--volno");
+          b.className = "tyden " + (rezervaceChyba ? "tyden--nezname" : obs ? "tyden--obsazeno" : "tyden--volno");
           b.textContent = kratce(s);
           var cena = cenaTydne(apt, s);
-          b.title = dlouze(s) + " až " + dlouze(plusDny(s, 7)) + (obs ? " · obsazeno" : " · volno" + (cena ? " · " + kc(cena) : ""));
+          b.title = dlouze(s) + " až " + dlouze(plusDny(s, 7)) + (rezervaceChyba ? " · volno vám ověříme" : obs ? " · obsazeno" : " · volno" + (cena ? " · " + kc(cena) : ""));
           if (!obs) b.href = "./?apt=" + apt + "&od=" + iso(s) + "#poptavka";
           radek.appendChild(b);
         });
       });
     });
+  }
+
+  function textPoptavky(data, aptNazev) {
+    return [
+      "Nezávazná poptávka z webu apartmanyvir.cz", "",
+      "Apartmán: " + aptNazev,
+      "Příjezd: " + dlouze(d(data.prijezd)) + " (sobota)",
+      "Odjezd: " + dlouze(d(data.odjezd)) + " (sobota)",
+      "Dospělí: " + data.dospeli + ", děti: " + (data.deti || 0) + (data.vek_deti ? " (věk: " + data.vek_deti + ")" : ""),
+      "Domácí mazlíček: " + (data.mazlicek ? "ano" : "ne"),
+      "Odvoz z letiště: " + (data.odvoz ? "ano" : "ne"), "",
+      "Jméno: " + data.jmeno, "E-mail: " + data.email, "Telefon: " + (data.telefon || "-"), "",
+      data.zprava || ""
+    ].join("\n");
   }
 
   /* ---------- Poptávkový formulář ---------- */
@@ -356,6 +431,7 @@
       var txt = "Odjezd v sobotu " + dlouze(konec) + ".";
       if (apt && suma && !naDotaz) txt += " Orientační cena: " + kc(suma) + ".";
       else if (apt && naDotaz) txt += " Cena v tomto termínu na dotaz.";
+      if (rezervaceChyba) txt += " Obsazenost se teď nepodařilo načíst, volno vám ověříme.";
       odjezdInfo.textContent = txt;
     }
     [selPrijezd, selTydny].forEach(function (el) { el.addEventListener("change", prepocti); });
@@ -383,16 +459,30 @@
       data.odjezd = iso(plusDny(d(data.prijezd), 7 * (+data.tydny || 1)));
       var aptNazev = data.apartman ? V.apartmany[data.apartman].nazev : "Je mi to jedno, poraďte";
       if (V.poptavkaUrl) {
-        fetch(V.poptavkaUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
-          .then(function () {
-            hl.classList.add("ok");
+        var tlacitko = form.querySelector('[type="submit"]');
+        if (tlacitko) tlacitko.disabled = true;
+        hl.classList.add("ok");
+        hl.textContent = "Odesíláme poptávku…";
+        // čekáme na potvrzení, že se poptávka opravdu zapsala; jinak nabídneme e-mail a WhatsApp
+        (TEST === "poptavka" ? Promise.reject(new Error("test: poptávka neodešla")) : casLimit(V.poptavkaUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) }, 25000))
+          .then(function (r) { if (!r.ok) throw new Error("skript " + r.status); return r.json(); })
+          .then(function (j) {
+            if (!j || !j.ok) throw new Error("skript nepotvrdil zápis");
+            hl.className = "formular__hlaska ok";
             hl.textContent = "Děkujeme, poptávka odešla. Ozveme se vám e-mailem nebo telefonem. Termín platí až po našem potvrzení.";
             form.reset(); prepocti(); prepniVek();
           })
-          .catch(function () {
-            hl.classList.add("chyba");
-            hl.textContent = "Poptávku se nepodařilo odeslat. Napište nám prosím na " + V.kontakt.email + ".";
-          });
+          .catch(function (e) {
+            if (window.console) console.warn("Poptávka se nezapsala, nabízím e-mail a WhatsApp.", e);
+            var text = textPoptavky(data, aptNazev);
+            var mail = "mailto:" + V.kontakt.email + "?subject=" + encodeURIComponent("Poptávka " + aptNazev + " od " + dlouze(d(data.prijezd))) + "&body=" + encodeURIComponent(text);
+            var wa = "https://wa.me/" + V.kontakt.telefon.replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
+            hl.className = "formular__hlaska chyba";
+            hl.innerHTML = "<strong>Poptávku se teď nepodařilo odeslat.</strong> Aby se neztratila, pošlete ji prosím jedním kliknutím, vyplněné údaje už jsou připravené:"
+              + '<span class="formular__zaloha"><a class="btn btn--azur btn--maly" href="' + mail + '">Odeslat e-mailem</a>'
+              + '<a class="btn btn--obrys btn--maly" href="' + wa + '" target="_blank" rel="noopener">Poslat přes WhatsApp</a></span>';
+          })
+          .then(function () { if (tlacitko) tlacitko.disabled = false; });
       } else {
         var radky = [
           "Nezávazná poptávka z webu apartmanyvir.cz", "",
@@ -520,6 +610,7 @@
         var tato = obsazenaNoc(apt, dt), predchozi = obsazenaNoc(apt, plusDny(dt, -1));
         var t = "volno", popis = "volno";
         if (dt < sezOd || dt > sezDo) { t = "mimo"; popis = "mimo sezónu"; }
+        else if (rezervaceChyba) { t = "nezname"; popis = "obsazenost se nepodařilo načíst"; }
         else if (tato && predchozi) {
           // výměna hostů ve stejný den = odjezd + příjezd
           var r = rezervace[apt] || [], vymena = r.some(function (x) { return x[0] === iso(dt); });
@@ -551,6 +642,10 @@
 
   /* ---------- Ukázkový štítek ---------- */
   nactiRezervace().then(function () {
-    if (!V.kalendarUrl) $$("[data-ukazka]").forEach(function (el) { el.hidden = false; });
+    if (jeUkazka) $$("[data-ukazka]").forEach(function (el) { el.hidden = false; });
+    if (rezervaceChyba) $$("[data-ukazka]").forEach(function (el) {
+      el.textContent = el.closest(".tydny__nadpis") ? "nenačteno" : "Obsazenost se teď nepodařilo načíst. Poptat můžete jakýkoli termín, volno vám ověříme.";
+      el.hidden = false;
+    });
   });
 })();

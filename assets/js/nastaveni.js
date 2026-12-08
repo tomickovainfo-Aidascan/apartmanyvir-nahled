@@ -16,6 +16,22 @@ window.VIR = {
      Datum "od" = den příjezdu, "do" = den odjezdu (obojí sobota). */
   kalendarUrl: "https://script.google.com/macros/s/AKfycbzV2wZeN2gw8gAXLJjWYGkP4KzOYxuB3aGHFnkGmVn4mHjlIn9dwhsBLk_az_1Un0yo/exec",
 
+  /* Obsazenost přímo z Google Kalendáře (hlavní cesta, spolehlivější než Apps Script).
+     Kalendáře musí být veřejné v režimu „Zobrazovat pouze informace o dostupnosti“,
+     názvy událostí ani jména hostů se na web nedostanou.
+     Klíč je v Google Cloud omezený jen na tento web a jen na Google Calendar API.
+     Když Google neodpoví, web zkusí záložně kalendarUrl výše.
+     Předběžný termín (čeká se na zálohu): v události nastavit „Zobrazit jako: Volný“.
+     ZATÍM TESTOVACÍ KALENDÁŘ pro všechny 3 apartmány, před spuštěním vyměnit za ostré. */
+  googleKalendar: {
+    klic: "AIzaSyD-aTAmDYk_ZwjFwyjgT7k3e2euj_5kOPU",
+    kalendare: {
+      1: "a49ac488ba20b40b2430e116b28584f88869fdbecc93ae94ef8b9b640decab54@group.calendar.google.com",
+      2: "a49ac488ba20b40b2430e116b28584f88869fdbecc93ae94ef8b9b640decab54@group.calendar.google.com",
+      3: "a49ac488ba20b40b2430e116b28584f88869fdbecc93ae94ef8b9b640decab54@group.calendar.google.com"
+    }
+  },
+
   /* Kam se odesílá poptávka (Apps Script web app).
      Dokud je prázdné, otevře se návštěvníkovi předvyplněný e-mail. */
   poptavkaUrl: "https://script.google.com/macros/s/AKfycbzV2wZeN2gw8gAXLJjWYGkP4KzOYxuB3aGHFnkGmVn4mHjlIn9dwhsBLk_az_1Un0yo/exec",
