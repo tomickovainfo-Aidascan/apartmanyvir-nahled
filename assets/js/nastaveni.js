@@ -21,14 +21,13 @@ window.VIR = {
      názvy událostí ani jména hostů se na web nedostanou.
      Klíč je v Google Cloud omezený jen na tento web a jen na Google Calendar API.
      Když Google neodpoví, web zkusí záložně kalendarUrl výše.
-     Předběžný termín (čeká se na zálohu): v události nastavit „Zobrazit jako: Volný“.
-     ZATÍM TESTOVACÍ KALENDÁŘ pro všechny 3 apartmány, před spuštěním vyměnit za ostré. */
+     Předběžný termín (čeká se na zálohu): v události nastavit „Zobrazit jako: Volný“. */
   googleKalendar: {
     klic: "AIzaSyD-aTAmDYk_ZwjFwyjgT7k3e2euj_5kOPU",
     kalendare: {
-      1: "a49ac488ba20b40b2430e116b28584f88869fdbecc93ae94ef8b9b640decab54@group.calendar.google.com",
-      2: "a49ac488ba20b40b2430e116b28584f88869fdbecc93ae94ef8b9b640decab54@group.calendar.google.com",
-      3: "a49ac488ba20b40b2430e116b28584f88869fdbecc93ae94ef8b9b640decab54@group.calendar.google.com"
+      1: "02625d01009ef8495c7937152ff5d966c640a7921f7ff8de9f98eac4ef09729d@group.calendar.google.com", // Apartmán 1 Vir
+      2: "711ebb261ba7f981c22c560fcad9ac809a7c150c1cfcbc4aebfe405537fe4cb8@group.calendar.google.com", // Apartmán 2 Vir
+      3: "48b7d3ca8b70b2d16ee6726fa90cbaf2e68a405c853941ba740317c11ed3aba1@group.calendar.google.com"  // Apartmán 3 Vir
     }
   },
 
