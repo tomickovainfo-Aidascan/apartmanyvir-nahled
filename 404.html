@@ -24,7 +24,7 @@
 <meta name="geo.position" content="44.30928;15.085458">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/montserrat-latin-ext-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/style.css?v=b621d6b0">
+<link rel="stylesheet" href="/assets/css/style.css?v=2fbf2c32">
 <script type="application/ld+json">{
  "@context": "https://schema.org",
  "@type": "WebPage",
@@ -52,6 +52,16 @@
  </div>
 </header>
 <main id="obsah" class="text-stranka chyba-hlavni" style="text-align:center">
+
+<script>
+(function(){
+ var p = window.location.pathname;
+ var stare = {"apartman-a":"/apartman-1","apartman-b":"/apartman-2","apartman-c":"/apartman-3"};
+ var m = p.match(/\/index\.php\/([^\/?#]+)/);
+ if (m) { window.location.replace(stare[m[1]] || "/"); return; }
+ if (/^\/index\.php\/?$/.test(p)) window.location.replace("/");
+})();
+</script>
 
  <p class="drobky" style="margin-bottom:6px"><a href="/">Apartmány Vir</a> / Stránka nenalezena</p>
  <h1 style="font-size:clamp(1.5rem,6vw,2.4rem);margin-bottom:8px">Tudy se na dovolenou nejede</h1>
@@ -138,6 +148,6 @@
 </div>
 <a class="btn btn--azur plovouci" href="/#poptavka"><svg class="ikona" aria-hidden="true"><use href="#i-kalendar"/></svg> Poptat termín</a>
 <script src="/assets/js/nastaveni.js?v=1a9ecbd7"></script>
-<script src="/assets/js/main.js?v=a1132dd4"></script>
+<script src="/assets/js/main.js?v=9a583f36"></script>
 </body>
 </html>

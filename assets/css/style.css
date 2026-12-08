@@ -21,7 +21,7 @@
   --navy:#0f2a3d;
   --navy-70:rgba(15,42,61,.7);
   --text:#24384a;
-  --text-svetly:#5b6d7c;
+  --text-svetly:#4a5c6c;
   --tyrkys:#138a91;
   --azur:#1fa3c4;
   --azur-svetla:#e3f4f8;
@@ -39,7 +39,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
 body{overflow-x:clip}
-section[id],[id="poptavka"]{scroll-margin-top:72px}
+section[id],[id="poptavka"],[id="vybaveni"],[id="cenik"]{scroll-margin-top:72px}
 body{margin:0;font-family:var(--font);font-size:1.0625rem;line-height:1.65;color:var(--text);background:var(--krem);-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 figure{margin:0}
@@ -104,11 +104,11 @@ p{margin:0 0 1em}
    HERO · velká úvodní fotka, klasický vzhled
    ========================================================= */
 .hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;color:#fff;display:flex;align-items:flex-end}
-.hero__foto{position:absolute;inset:0;overflow:hidden}
+.hero__foto{position:absolute;inset:0;overflow:hidden;background:var(--navy)}
 .hero__foto picture,.hero__foto img{width:100%;height:100%;object-fit:cover}
 .hero__foto img{transform:scale(1);animation:heroZoom 26s ease-in-out infinite alternate}
 @keyframes heroZoom{from{transform:scale(1)}to{transform:scale(1.08)}}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,30,.3) 0%,rgba(8,20,30,.08) 35%,rgba(8,20,30,.65) 100%),linear-gradient(90deg,rgba(8,20,30,.45) 0%,rgba(8,20,30,0) 60%)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,30,.32) 0%,rgba(8,20,30,.1) 32%,rgba(8,20,30,.58) 62%,rgba(8,20,30,.85) 100%),linear-gradient(90deg,rgba(8,20,30,.5) 0%,rgba(8,20,30,0) 60%)}
 .hero__obsah{position:relative;z-index:2;padding-bottom:76px;width:100%}
 .hero .stitek{color:#fff;opacity:0;animation:heroUp .8s .05s ease-out both}
 .hero h1{color:#fff;font-size:clamp(2.1rem,5vw,3.8rem);max-width:820px;text-shadow:0 2px 30px rgba(0,0,0,.35);opacity:0;animation:heroUp .8s .18s ease-out both}
@@ -136,20 +136,21 @@ p{margin:0 0 1em}
 /* =========================================================
    Objevování obsahu při scrollování
    ========================================================= */
-[data-reveal]{opacity:0;transform:translateY(40px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+[data-reveal]{opacity:0;transform:translateY(16px);transition:opacity .32s cubic-bezier(.2,.7,.2,1),transform .32s cubic-bezier(.2,.7,.2,1)}
 [data-reveal].bez-animace{transition:none}
-[data-reveal="vlevo"]{transform:translateX(-50px)}
-[data-reveal="vpravo"]{transform:translateX(50px)}
-[data-reveal="zoom"]{transform:scale(.94)}
+[data-reveal="vlevo"]{transform:translateX(-20px)}
+[data-reveal="vpravo"]{transform:translateX(20px)}
+[data-reveal="zoom"]{transform:scale(.97)}
 [data-reveal].is-in{opacity:1;transform:none}
-[data-delay="1"]{transition-delay:.12s}
-[data-delay="2"]{transition-delay:.24s}
-[data-delay="3"]{transition-delay:.36s}
-[data-delay="4"]{transition-delay:.48s}
+[data-delay="1"]{transition-delay:.05s}
+[data-delay="2"]{transition-delay:.1s}
+[data-delay="3"]{transition-delay:.15s}
+[data-delay="4"]{transition-delay:.2s}
 
 /* ---------- Statistiky ---------- */
 .auto-stoji{display:grid;grid-template-columns:1.1fr 1fr;gap:70px;align-items:center}
 .cisla{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.cisla--tri{max-width:680px;margin:36px auto 0}
 .cislo{background:var(--bila);border:1px solid var(--linka);border-radius:var(--radius);padding:22px 18px;text-align:center}
 .cislo b{display:block;line-height:1.1;white-space:nowrap}
 .cislo__num{font-size:40px;font-weight:800;color:var(--navy)}
@@ -238,6 +239,7 @@ p{margin:0 0 1em}
 .kroky-cislo b{display:block;color:var(--navy)}
 .foto-dvojice{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .foto-dvojice .foto-ramec:last-child{margin-top:60px}
+@media (max-width:900px){.foto-dvojice .foto-ramec:last-child{margin-top:0}}
 
 /* ---------- Recenze ---------- */
 .recenze{max-width:860px;margin:0 auto;text-align:center}
@@ -326,14 +328,18 @@ p{margin:0 0 1em}
    STRÁNKA APARTMÁNU
    ========================================================= */
 .apt-hero{position:relative;height:78vh;min-height:520px;overflow:hidden;color:#fff;display:flex;align-items:flex-end}
-.apt-hero__foto{position:absolute;inset:-10% 0;will-change:transform}
+.apt-hero__foto{position:absolute;inset:-10% 0;will-change:transform;background:var(--navy)}
 .apt-hero__foto img{width:100%;height:100%;object-fit:cover}
-.apt-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,30,.45) 0%,rgba(8,20,30,0) 30%,rgba(8,20,30,.7) 100%)}
+.apt-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,20,30,.45) 0%,rgba(8,20,30,0) 30%,rgba(8,20,30,.82) 100%)}
 .apt-hero .wrap{position:relative;z-index:2;padding-bottom:60px;width:100%}
 .apt-hero h1{color:#fff;font-size:clamp(2.2rem,5vw,3.8rem);margin-bottom:.2em}
 .apt-hero p{font-size:1.15rem;max-width:620px}
 .drobky{font-size:.82rem;margin-bottom:14px;opacity:.9}
 .drobky a{color:#fff}
+.rychle-menu{display:flex;gap:10px;overflow-x:auto;padding:16px 24px;max-width:var(--max);margin:0 auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rychle-menu::-webkit-scrollbar{display:none}
+.rychle-menu a{flex:none;display:inline-block;padding:8px 16px;border-radius:999px;background:var(--azur-svetla);color:var(--navy);font-weight:600;font-size:.88rem;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+.rychle-menu a:hover{background:var(--azur);color:#fff}
 .apt-info{display:grid;grid-template-columns:1.5fr 1fr;gap:60px;align-items:start}
 .apt-panel{position:sticky;top:100px;background:var(--bila);border-radius:20px;padding:28px;box-shadow:var(--stin)}
 .apt-panel .cena{border:0;padding:0;margin-bottom:6px}
@@ -484,6 +490,18 @@ p{margin:0 0 1em}
   .cenik td b{font-size:1.02rem}
   .cenik td[data-sloupec="Ostatní měsíce"]{grid-column:1/-1;padding:2px 16px 6px;font-size:.74rem;color:var(--text-svetly)}
   .cenik td[data-sloupec="Ostatní měsíce"]::before{content:attr(data-sloupec) ": ";display:inline;font-size:inherit;font-weight:600;color:inherit}
+  .uvod{font-size:1.02rem}
+  .karta__kapacita{font-size:.95rem}
+  .cislo>span{font-size:.88rem}
+  .zdarma__polozka p{font-size:.93rem}
+  .ostrov-karta__telo p{font-size:.95rem}
+  .legenda{font-size:.8rem}
+  .cenik-pozn div{font-size:.95rem}
+  .odvoz-karta p:not(.odvoz-karta__cena){font-size:.95rem}
+  .faq details p{font-size:1rem}
+  .kontakt-seznam small{font-size:.82rem}
+  .text-stranka small{font-size:.85rem}
+  .recenze figcaption{font-size:.95rem}
 }
 .text-stranka .drobky a{color:var(--tyrkys)}
 

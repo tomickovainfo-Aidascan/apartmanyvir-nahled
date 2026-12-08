@@ -313,6 +313,9 @@
   var form = $("#poptavka-form");
   if (form) {
     var selPrijezd = $("#f-prijezd", form), selApt = $("#f-apt", form), selTydny = $("#f-tydny", form);
+    var inpDeti = $("#f-deti", form), poleVek = $("#pole-vek", form);
+    function prepniVek() { if (poleVek) poleVek.style.display = (+((inpDeti && inpDeti.value) || 0) > 0) ? "" : "none"; }
+    if (inpDeti) { inpDeti.addEventListener("input", prepniVek); prepniVek(); }
     var zitra = iso(plusDny(new Date(), 1));
     soboty(zitra > ROZSAH.od ? zitra : ROZSAH.od, ROZSAH.do).forEach(function (s) {
       var o = document.createElement("option");
@@ -384,7 +387,7 @@
           .then(function () {
             hl.classList.add("ok");
             hl.textContent = "Děkujeme, poptávka odešla. Ozveme se vám e-mailem nebo telefonem. Termín platí až po našem potvrzení.";
-            form.reset(); prepocti();
+            form.reset(); prepocti(); prepniVek();
           })
           .catch(function () {
             hl.classList.add("chyba");
@@ -398,8 +401,7 @@
           "Odjezd: " + dlouze(d(data.odjezd)) + " (sobota)",
           "Dospělí: " + data.dospeli + ", děti: " + (data.deti || 0) + (data.vek_deti ? " (věk: " + data.vek_deti + ")" : ""),
           "Domácí mazlíček: " + (data.mazlicek ? "ano" : "ne"),
-          "Odvoz z letiště: " + (data.odvoz ? "ano" : "ne"),
-          "Předpokládaný čas příjezdu: " + (data.cas_prijezdu || "-"), "",
+          "Odvoz z letiště: " + (data.odvoz ? "ano" : "ne"), "",
           "Jméno: " + data.jmeno, "E-mail: " + data.email, "Telefon: " + (data.telefon || "-"), "",
           data.zprava || ""
         ];
