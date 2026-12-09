@@ -248,6 +248,12 @@ p{margin:0 0 1em}
 .recenze blockquote::before{content:"“";display:block;font-size:5rem;line-height:.6;color:var(--slunce);margin-bottom:10px}
 .recenze figcaption{margin-top:22px;color:var(--text-svetly);font-size:.92rem}
 .recenze figcaption b{color:var(--navy)}
+/* „bez provize, bez prostředníka, česky“: postupně ztuční a zeslábnou dokola (tučnost stínem, aby text neposkakoval) */
+.pulz{color:var(--navy);animation:pulz 4.5s ease-in-out infinite}
+.pulz:nth-of-type(2){animation-delay:1.5s}
+.pulz:nth-of-type(3){animation-delay:3s}
+@keyframes pulz{0%,40%,100%{text-shadow:none}12%,28%{text-shadow:.45px 0 currentColor,-.45px 0 currentColor,0 .3px currentColor}}
+@media (prefers-reduced-motion:reduce){.pulz{animation:none;font-weight:600}}
 .recenze--dalsi{margin-top:56px}
 .recenze--dalsi blockquote{font-size:clamp(1rem,1.7vw,1.2rem)}
 .recenze--dalsi blockquote::before{font-size:4rem}

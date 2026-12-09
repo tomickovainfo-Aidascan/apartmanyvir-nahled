@@ -652,7 +652,7 @@
 
   /* ---------- Ukázkový štítek ---------- */
   nactiRezervace().then(function () {
-    if (jeUkazka) $$("[data-ukazka]").forEach(function (el) { el.hidden = false; });
+    if (jeUkazka) $$("[data-ukazka]").forEach(function (el) { el.textContent = "ukázková data"; el.hidden = false; });
     if (rezervaceChyba) $$("[data-ukazka]").forEach(function (el) {
       el.textContent = el.closest(".tydny__nadpis") ? "nenačteno" : "Obsazenost se teď nepodařilo načíst. Poptat můžete jakýkoli termín, volno vám ověříme.";
       el.hidden = false;
