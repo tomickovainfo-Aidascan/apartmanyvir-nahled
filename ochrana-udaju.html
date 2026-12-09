@@ -80,6 +80,9 @@
  <h3>Obsazenost apartmánů</h3>
  <p>Kalendář volných a obsazených termínů načítá web při zobrazení stránky přímo ze služby Google Kalendář. Google se přitom dozví vaši IP adresu a technické údaje o prohlížeči, stejně jako při každém načtení stránky. Neukládají se žádné cookies a Google nedostane nic z toho, co vyplníte do formuláře. <b>Právní důvod:</b> náš oprávněný zájem ukázat vám aktuální volné termíny (čl. 6 odst. 1 písm. f GDPR).</p>
 
+ <h3>Statistika návštěvnosti (Google Analytics)</h3>
+ <p>Jen pokud s tím souhlasíte na liště cookies, měříme návštěvnost pomocí služby Google Analytics 4. Zjišťujeme, kolik lidí web navštívilo, odkud přišli a které stránky je zajímaly. Výsledky vidíme jen jako souhrnné statistiky a nepoužíváme je k reklamě ani k vytváření profilů. Google Analytics 4 podle informací Googlu IP adresy návštěvníků z EU neukládá. <b>Právní důvod:</b> váš souhlas (čl. 6 odst. 1 písm. a GDPR). <b>Jak dlouho:</b> 14 měsíců.</p>
+
  <h3>Mapa</h3>
  <p>Mapu s polohou apartmánů načítáme ze služby OpenStreetMap až po vašem souhlasu nebo kliknutí na tlačítko „Načíst mapu“. Při načtení se vaše IP adresa předá serverům OpenStreetMap. <b>Právní důvod:</b> váš souhlas (čl. 6 odst. 1 písm. a GDPR).</p>
 
@@ -87,7 +90,7 @@
  <p>Vaše údaje nikomu neprodáváme a nepoužíváme je k reklamě. K provozu potřebujeme tyto služby a osoby, které údaje zpracovávají jen podle našich pokynů:</p>
  <ul>
   <li><b>Seznam.cz, a.s.</b> (Česko): e-mailová schránka, do které chodí poptávky.</li>
-  <li><b>Google Ireland Ltd.</b>: kalendář rezervací a zobrazení obsazenosti na webu, evidence poptávek.</li>
+  <li><b>Google Ireland Ltd.</b>: kalendář rezervací a zobrazení obsazenosti na webu, evidence poptávek a statistika návštěvnosti (Google Analytics, jen se souhlasem).</li>
   <li><b>GitHub, Inc.</b> (USA): hosting webu.</li>
   <li><b>OpenStreetMap Foundation</b> (Velká Británie): mapa, jen se souhlasem.</li>
   <li><b>Gabriela Tomíčková</b>, správkyně webu: technická správa webu, formuláře, kalendářů a statistik.</li>
@@ -103,6 +106,7 @@
   <thead><tr><th>Název</th><th>K čemu</th><th>Jak dlouho</th></tr></thead>
   <tbody>
    <tr><td data-sloupec="Název">vir-souhlas</td><td data-sloupec="K čemu">pamatuje si vaši volbu na liště cookies (nezbytné, ukládá se do prohlížeče)</td><td data-sloupec="Jak dlouho">dokud ji nesmažete</td></tr>
+   <tr><td data-sloupec="Název">_ga, _ga_*</td><td data-sloupec="K čemu">Google Analytics, rozlišení návštěv (jen se souhlasem)</td><td data-sloupec="Jak dlouho">2 roky</td></tr>
   </tbody>
  </table>
  <p>Bez vašeho souhlasu web nepoužívá žádné analytické ani reklamní cookies. Svou volbu můžete kdykoli změnit:</p>
@@ -169,14 +173,14 @@
 </footer>
 <div class="cookies" role="dialog" aria-label="Souhlas s cookies">
  <button class="cookies__zavrit" data-cookies-zavrit aria-label="Zavřít a rozhodnout se později">×</button>
- <p><b>Cookies.</b> S vaším souhlasem načítáme mapu z OpenStreetMap. Bez souhlasu používáme jen to, co je nezbytné pro chod webu. <a href="ochrana-udaju">Více informací</a></p>
+ <p><b>Cookies.</b> S vaším souhlasem měříme návštěvnost webu (Google Analytics) a načítáme mapu z OpenStreetMap. Bez souhlasu používáme jen to, co je nezbytné pro chod webu. <a href="ochrana-udaju">Více informací</a></p>
  <div class="cookies__akce">
   <button class="btn btn--azur btn--maly" data-souhlas="ano">Souhlasím</button>
   <button class="btn btn--azur btn--maly" data-souhlas="ne">Odmítnout</button>
  </div>
 </div>
 <a class="btn btn--azur plovouci" href="./#poptavka"><svg class="ikona" aria-hidden="true"><use href="#i-kalendar"/></svg> Poptat termín</a>
-<script src="assets/js/nastaveni.js?v=18482e0a"></script>
+<script src="assets/js/nastaveni.js?v=1b8f1c02"></script>
 <script src="assets/js/main.js?v=33cfee0b"></script>
 </body>
 </html>

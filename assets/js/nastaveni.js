@@ -37,7 +37,7 @@ window.VIR = {
 
   /* Google Analytics 4: ID měření (G-XXXXXXXXXX).
      Načte se jen po souhlasu návštěvníka na liště cookies. Prázdné = vypnuto. */
-  ga4Id: "",
+  ga4Id: "G-0VEQ3HJTXF",
 
   /* Kalendář a poptávka: od aktuálního měsíce do konce roku uvedeného níže.
      Prázdné "do" = automaticky do konce příštího roku. */
