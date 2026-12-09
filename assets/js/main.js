@@ -11,6 +11,21 @@
   var ease = function (t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
   var usek = function (p, a, b) { return clamp((p - a) / (b - a), 0, 1); };
 
+  /* ---------- Měření v Google Analytics (jen po souhlasu, bez osobních údajů) ---------- */
+  function udalost(nazev, parametry) {
+    try { if (window.__gaNacteno && typeof window.gtag === "function") window.gtag("event", nazev, parametry || {}); } catch (e) {}
+  }
+  // kliknutí na telefon, WhatsApp a e-mail kdekoli na webu
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+    if (!a) return;
+    var h = a.getAttribute("href") || "", sekce = a.closest("section[id], footer, header");
+    var kde = sekce ? (sekce.id || sekce.tagName.toLowerCase()) : "jinde";
+    if (h.indexOf("tel:") === 0) udalost("click_phone", { umisteni: kde });
+    else if (h.indexOf("wa.me") > -1 && h.indexOf("385997647554") === -1) udalost("click_whatsapp", { umisteni: kde });
+    else if (h.indexOf("mailto:") === 0) udalost("click_email", { umisteni: kde });
+  });
+
   /* ---------- Data a pomocné funkce pro termíny ---------- */
   function d(s) { var x = s.split("-"); return new Date(+x[0], +x[1] - 1, +x[2]); }
   function iso(dt) { return dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2); }
@@ -468,12 +483,14 @@
           .then(function (r) { if (!r.ok) throw new Error("skript " + r.status); return r.json(); })
           .then(function (j) {
             if (!j || !j.ok) throw new Error("skript nepotvrdil zápis");
+            udalost("generate_lead", { apartman: data.apartman || "neurceno", tydnu: +data.tydny || 1, odvoz: data.odvoz ? "ano" : "ne" });
             hl.className = "formular__hlaska ok";
             hl.textContent = "Děkujeme, poptávka odešla. Ozveme se vám e-mailem nebo telefonem. Termín platí až po našem potvrzení.";
             form.reset(); prepocti(); prepniVek();
           })
           .catch(function (e) {
             if (window.console) console.warn("Poptávka se nezapsala, nabízím e-mail a WhatsApp.", e);
+            udalost("poptavka_neodesla", { apartman: data.apartman || "neurceno" });
             var text = textPoptavky(data, aptNazev);
             var mail = "mailto:" + V.kontakt.email + "?subject=" + encodeURIComponent("Poptávka " + aptNazev + " od " + dlouze(d(data.prijezd))) + "&body=" + encodeURIComponent(text);
             var wa = "https://wa.me/" + V.kontakt.telefon.replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
