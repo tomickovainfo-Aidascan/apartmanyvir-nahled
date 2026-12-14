@@ -604,3 +604,5 @@ body.u-formulare .plovouci{display:none!important}
 .rf-google-dole{margin-top:22px;text-align:center;color:var(--text-svetly)}
 .rf-google-dole a{color:var(--tyrkys)}
 @media (max-width:640px){.rf-form{padding:20px}.rf-form .formular__mriz{grid-template-columns:1fr}.rf-volba span{font-size:.85rem;padding:8px 12px}}
+
+.cena .cena__konecna{flex-basis:100%;color:var(--tyrkys);font-weight:600}
