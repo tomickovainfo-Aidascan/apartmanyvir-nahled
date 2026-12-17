@@ -31,11 +31,13 @@
   function d(s) { var x = s.split("-"); return new Date(+x[0], +x[1] - 1, +x[2]); }
   function iso(dt) { return dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2); }
   function plusDny(dt, n) { var x = new Date(dt); x.setDate(x.getDate() + n); return x; }
-  function kratce(dt) { return dt.getDate() + ". " + (dt.getMonth() + 1) + "."; }
-  function dlouze(dt) { return dt.getDate() + ". " + (dt.getMonth() + 1) + ". " + dt.getFullYear(); }
+  function kratce(dt) { return T.mesice_zkr ? dt.getDate() + " " + T.mesice_zkr[dt.getMonth()] : dt.getDate() + ". " + (dt.getMonth() + 1) + "."; }
+  function dlouze(dt) { return T.mesice_zkr ? dt.getDate() + " " + T.mesice_zkr[dt.getMonth()] + " " + dt.getFullYear() : dt.getDate() + ". " + (dt.getMonth() + 1) + ". " + dt.getFullYear(); }
   function kc(n) {
     var m = V.mena || { locale: "cs-CZ", kod: "Kč" };
-    return n.toLocaleString(m.locale).replace(/\s/g, " ") + " " + m.kod;
+    var t = n.toLocaleString(m.locale).replace(/\s/g, " ");
+    if (m.tisice) t = t.replace(/[,.]/g, m.tisice);
+    return t + " " + m.kod;
   }
   function soboty(od, doo) {
     var x = d(od), konec = d(doo), out = [];
@@ -381,7 +383,7 @@
           b.className = "tyden " + (rezervaceChyba ? "tyden--nezname" : obs ? "tyden--obsazeno" : "tyden--volno");
           b.textContent = kratce(s);
           var cena = cenaTydne(apt, s);
-          b.title = dlouze(s) + " až " + dlouze(plusDny(s, 7)) + (rezervaceChyba ? (T.tyden_nezname || " · volno vám ověříme") : obs ? (T.tyden_obsazeno || " · obsazeno") : (T.tyden_volno || " · volno") + (cena ? " · " + kc(cena) : ""));
+          b.title = dlouze(s) + " " + (T.az || "až") + " " + dlouze(plusDny(s, 7)) + (rezervaceChyba ? (T.tyden_nezname || " · volno vám ověříme") : obs ? (T.tyden_obsazeno || " · obsazeno") : (T.tyden_volno || " · volno") + (cena ? " · " + kc(cena) : ""));
           if (!obs) b.href = "./?apt=" + apt + "&od=" + iso(s) + "#poptavka";
           radek.appendChild(b);
         });
